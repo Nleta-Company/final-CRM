@@ -121,6 +121,19 @@ const createLeadSchema = z.object({
         )
         .optional(),
 
+    // Initial lead status selected in the create form
+    status: z
+        .enum([
+            "NEW",
+            "CONTACTED",
+            "QUALIFIED",
+            "PROPOSAL_SENT",
+            "NEGOTIATION",
+            "WON",
+            "LOST",
+        ])
+        .optional(),
+
     assignedToId: z.string().trim().optional(),
 });
 
@@ -236,7 +249,7 @@ export async function createLead(req, res) {
                 siteCity: data.siteCity || null,
                 siteState: data.siteState || null,
 
-                status: "NEW",
+                status: data.status || "NEW",
 
                 assignedToId,
                 createdById: req.user.userId,
@@ -417,37 +430,77 @@ export async function getLeadStats(req, res) {
 
 export async function getLeads(req, res) {
     try {
-        let where = {};
+        const conditions = [];
 
-        // Admin → all leads
-        // BDE → only created/assigned leads
+        // Admin can see all leads. BDE can see leads they created or are assigned.
         if (isBde(req)) {
-            where = {
+            conditions.push({
                 OR: [
-                    {
-                        createdById: req.user.userId,
-                    },
-                    {
-                        assignedToId: req.user.userId,
-                    },
+                    { createdById: req.user.userId },
+                    { assignedToId: req.user.userId },
                 ],
-            };
+            });
         }
+
+        // Optional status filter. "ALL" or an empty value means no status filter.
+        const allowedStatuses = [
+            "NEW",
+            "CONTACTED",
+            "QUALIFIED",
+            "PROPOSAL_SENT",
+            "NEGOTIATION",
+            "WON",
+            "LOST",
+        ];
+
+        const status =
+            typeof req.query.status === "string"
+                ? req.query.status.trim().toUpperCase()
+                : "";
+
+        if (status && status !== "ALL") {
+            if (!allowedStatuses.includes(status)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid lead status filter",
+                });
+            }
+
+            conditions.push({ status });
+        }
+
+        // Optional text search across common lead fields.
+        const search =
+            typeof req.query.search === "string"
+                ? req.query.search.trim()
+                : "";
+
+        if (search) {
+            conditions.push({
+                OR: [
+                    { associationName: { contains: search, mode: "insensitive" } },
+                    { contactName: { contains: search, mode: "insensitive" } },
+                    { email: { contains: search, mode: "insensitive" } },
+                    { mobile: { contains: search, mode: "insensitive" } },
+                    { city: { contains: search, mode: "insensitive" } },
+                    { state: { contains: search, mode: "insensitive" } },
+                ],
+            });
+        }
+
+        const where = conditions.length > 0 ? { AND: conditions } : {};
 
         const leads = await prisma.lead.findMany({
             where,
-
             orderBy: {
                 createdAt: "desc",
             },
-
             include: leadInclude,
         });
 
         return res.status(200).json({
             success: true,
             message: "Leads fetched successfully",
-
             data: {
                 leads,
                 total: leads.length,

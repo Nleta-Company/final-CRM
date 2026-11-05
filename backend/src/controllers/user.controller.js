@@ -180,7 +180,7 @@ export async function getUsers(req, res) {
 
         return res.status(500).json({
             success: false,
-            message: "Unable to fetch users",
+            message: error.message || "Unable to fetch users",
         });
     }
 }

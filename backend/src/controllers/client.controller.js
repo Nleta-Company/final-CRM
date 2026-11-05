@@ -46,10 +46,7 @@ const createCompleteClientSchema =
     createClientSchema.extend({
         selections: z
             .array(completeClientSelectionSchema)
-            .min(
-                1,
-                "At least one service selection is required"
-            ),
+            .default([]),
     });
 
 /*
@@ -365,9 +362,9 @@ export async function createClient(req, res) {
 
                     ...(isBde(req)
                         ? {
-                              assignedBdeId:
-                                  req.user.userId,
-                          }
+                            assignedBdeId:
+                                req.user.userId,
+                        }
                         : {}),
                 },
 
@@ -520,7 +517,7 @@ export async function createCompleteClient(
                         const pricingBasis =
                             String(
                                 pricingRule.pricingBasis ||
-                                    ""
+                                ""
                             ).toUpperCase();
 
                         if (
@@ -529,9 +526,9 @@ export async function createCompleteClient(
                         ) {
                             if (
                                 pricingRule.minQuantity !==
-                                    null &&
+                                null &&
                                 selection.quantity <
-                                    pricingRule.minQuantity
+                                pricingRule.minQuantity
                             ) {
                                 throw new Error(
                                     `Minimum quantity is ${pricingRule.minQuantity} for "${pricingRule.pricingLabel || service.name}"`
@@ -540,9 +537,9 @@ export async function createCompleteClient(
 
                             if (
                                 pricingRule.maxQuantity !==
-                                    null &&
+                                null &&
                                 selection.quantity >
-                                    pricingRule.maxQuantity
+                                pricingRule.maxQuantity
                             ) {
                                 throw new Error(
                                     `Maximum quantity is ${pricingRule.maxQuantity} for "${pricingRule.pricingLabel || service.name}"`
@@ -647,10 +644,10 @@ export async function createCompleteClient(
 
                                 ...(isBde(req)
                                     ? {
-                                          assignedBdeId:
-                                              req.user
-                                                  .userId,
-                                      }
+                                        assignedBdeId:
+                                            req.user
+                                                .userId,
+                                    }
                                     : {}),
                             },
                         });
@@ -663,7 +660,7 @@ export async function createCompleteClient(
 
                     for (
                         const selection of
-                            validatedSelections
+                        validatedSelections
                     ) {
                         await tx.clientServiceSelection.create(
                             {
@@ -1174,19 +1171,19 @@ export async function updateClientProcess(
 
         const currentStageIndex =
             CLIENT_PROCESS_ORDER[
-                currentStage
+            currentStage
             ];
 
         const requestedStageIndex =
             CLIENT_PROCESS_ORDER[
-                processStage
+            processStage
             ];
 
         if (
             currentStageIndex ===
-                undefined ||
+            undefined ||
             requestedStageIndex ===
-                undefined
+            undefined
         ) {
             return res.status(400).json({
                 success: false,
@@ -1242,17 +1239,17 @@ export async function updateClientProcess(
             fsoNumber !== undefined
                 ? fsoNumber.trim() || null
                 : existingClient.fsoNumber ||
-                  null;
+                null;
 
         let resolvedFsoGeneratedAt =
             fsoGeneratedAt !== undefined
                 ? fsoGeneratedAt
                     ? new Date(
-                          fsoGeneratedAt
-                      )
+                        fsoGeneratedAt
+                    )
                     : null
                 : existingClient.fsoGeneratedAt ||
-                  null;
+                null;
 
         /*
         |--------------------------------------------------------------------------
@@ -1264,17 +1261,17 @@ export async function updateClientProcess(
             psgaNumber !== undefined
                 ? psgaNumber.trim() || null
                 : existingClient.psgaNumber ||
-                  null;
+                null;
 
         let resolvedPsgaGeneratedAt =
             psgaGeneratedAt !== undefined
                 ? psgaGeneratedAt
                     ? new Date(
-                          psgaGeneratedAt
-                      )
+                        psgaGeneratedAt
+                    )
                     : null
                 : existingClient.psgaGeneratedAt ||
-                  null;
+                null;
 
         /*
         |--------------------------------------------------------------------------
@@ -1288,7 +1285,7 @@ export async function updateClientProcess(
 
         if (
             processStage ===
-                "FSO_GENERATED" &&
+            "FSO_GENERATED" &&
             !resolvedFsoGeneratedAt
         ) {
             resolvedFsoGeneratedAt =
@@ -1307,7 +1304,7 @@ export async function updateClientProcess(
 
         if (
             processStage ===
-                "PSGA_GENERATED" &&
+            "PSGA_GENERATED" &&
             !resolvedPsgaGeneratedAt
         ) {
             resolvedPsgaGeneratedAt =
@@ -1485,7 +1482,7 @@ export async function updateClientProcess(
 
             message:
                 processStage ===
-                "PSGA_COMPLETED"
+                    "PSGA_COMPLETED"
                     ? "Client process completed successfully. Client is now incentive eligible."
                     : "Client process updated successfully",
 
@@ -1494,22 +1491,22 @@ export async function updateClientProcess(
 
                 incentive:
                     processStage ===
-                    "PSGA_COMPLETED"
+                        "PSGA_COMPLETED"
                         ? {
-                              status:
-                                  "ELIGIBLE",
+                            status:
+                                "ELIGIBLE",
 
-                              recipient:
-                                  result.sourceLead
-                                      ? "BDE"
-                                      : "ADMIN",
+                            recipient:
+                                result.sourceLead
+                                    ? "BDE"
+                                    : "ADMIN",
 
-                              amount:
-                                  null,
+                            amount:
+                                null,
 
-                              percentage:
-                                  null,
-                          }
+                            percentage:
+                                null,
+                        }
                         : null,
             },
         });
