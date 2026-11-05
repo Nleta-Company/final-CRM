@@ -19,26 +19,25 @@ export interface LeadUser {
 
 export interface LeadItem {
   id: string;
-
   associationName: string;
   contactName: string;
   email?: string | null;
   mobile?: string | null;
-
   source?: string | null;
   notes?: string | null;
 
-  status: LeadStatus;
+  // Follow-up schedule
+  nextFollowUpAt?: string | null;
+  followUpRemarks?: string | null;
+  nextAction?: string | null;
 
+  status: LeadStatus;
   assignedToId?: string | null;
   assignedTo?: LeadUser | null;
-
   createdById: string;
   createdBy?: LeadUser | null;
-
   clientId?: string | null;
   client?: unknown | null;
-
   createdAt: string;
   updatedAt: string;
 }
@@ -50,6 +49,9 @@ export interface CreateLeadInput {
   mobile?: string;
   source?: string;
   notes?: string;
+  nextFollowUpAt?: string | null;
+  followUpRemarks?: string;
+  nextAction?: string;
   status?: LeadStatus;
   assignedToId?: string;
 }
@@ -61,6 +63,9 @@ export interface UpdateLeadInput {
   mobile?: string;
   source?: string;
   notes?: string;
+  nextFollowUpAt?: string | null;
+  followUpRemarks?: string;
+  nextAction?: string;
   status?: LeadStatus;
   assignedToId?: string;
 }

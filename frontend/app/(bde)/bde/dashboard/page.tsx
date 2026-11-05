@@ -262,20 +262,10 @@ export default function BdeDashboardPage() {
         ).toUpperCase() === "INACTIVE"
     ).length;
 
-    const totalUnits = clients.reduce(
-      (sum, client) =>
-        sum +
-        (Number(
-          client.totalAssetsCount
-        ) || 0),
-      0
-    );
-
     return {
       total,
       active,
       inactive,
-      totalUnits,
     };
   }, [clients]);
 
@@ -431,7 +421,7 @@ export default function BdeDashboardPage() {
       header: "Association",
       sortable: true,
       render: (row) => (
-        <div className="min-w-[190px]">
+        <div className="min-w-[120px]">
           <span className="block font-semibold text-gray-900 dark:text-white">
             {row.associationName}
           </span>
@@ -536,31 +526,36 @@ export default function BdeDashboardPage() {
     },
 
     {
-      key: "createdAt",
-      header: "Created",
+      key: "nextFollowUpAt",
+      header: "Follow-up",
       sortable: true,
       render: (row) => {
-        const date =
-          new Date(row.createdAt);
+        if (!row.nextFollowUpAt) {
+          return (
+            <span className="whitespace-nowrap text-xs text-gray-400 dark:text-gray-500">
+              —
+            </span>
+          );
+        }
+
+        const date = new Date(row.nextFollowUpAt);
 
         return (
           <span className="whitespace-nowrap text-xs text-gray-600 dark:text-gray-400">
-            {Number.isNaN(
-              date.getTime()
-            )
+            {Number.isNaN(date.getTime())
               ? "—"
-              : date.toLocaleDateString(
-                  "en-IN",
-                  {
-                    day: "2-digit",
-                    month: "short",
-                    year: "numeric",
-                  }
-                )}
+              : date.toLocaleString("en-IN", {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
           </span>
         );
       },
     },
+
 
     {
       key: "actions",
@@ -600,7 +595,7 @@ export default function BdeDashboardPage() {
       header: "Client",
       sortable: true,
       render: (row) => (
-        <div className="min-w-[190px]">
+        <div className="min-w-[120px]">
           <span className="block font-semibold text-gray-900 dark:text-white">
             {row.companyName}
           </span>
@@ -640,20 +635,6 @@ export default function BdeDashboardPage() {
           {[row.city, row.state]
             .filter(Boolean)
             .join(", ") || "—"}
-        </span>
-      ),
-    },
-
-    {
-      key: "totalAssetsCount",
-      header: "Units",
-      sortable: true,
-      align: "center",
-      render: (row) => (
-        <span className="font-semibold text-gray-900 dark:text-white">
-          {Number(
-            row.totalAssetsCount
-          ) || 0}
         </span>
       ),
     },
@@ -825,7 +806,7 @@ export default function BdeDashboardPage() {
 
       {/* KPI Cards */}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 sm:gap-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">
         {/* Leads */}
 
         <MetricCard
@@ -925,42 +906,7 @@ export default function BdeDashboardPage() {
           }
         />
 
-        {/* Units */}
 
-        <MetricCard
-          title="Total Units"
-          value={clientStats.totalUnits.toString()}
-          change={`${clientStats.active} active clients`}
-          changeType="increase"
-          period="managed units"
-          icon={
-            <svg
-              className="h-6 w-6 text-emerald-600 dark:text-emerald-400"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M3 21h18"
-              />
-
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M6 21V9l6-4 6 4v12"
-              />
-
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M9 21v-6h6v6"
-              />
-            </svg>
-          }
-        />
       </div>
 
       {/* Lead Pipeline */}
@@ -1123,16 +1069,6 @@ export default function BdeDashboardPage() {
               </p>
             </div>
 
-            <div className="rounded-xl bg-blue-50 p-4 dark:bg-blue-500/10">
-              <p className="text-xs text-blue-600 dark:text-blue-400">
-                Total Units
-              </p>
-
-              <p className="mt-1 text-2xl font-black text-blue-700 dark:text-blue-400">
-                {clientStats.totalUnits}
-              </p>
-            </div>
-
             <div className="rounded-xl bg-gray-50 p-4 dark:bg-gray-800/60">
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 Inactive
@@ -1232,8 +1168,7 @@ export default function BdeDashboardPage() {
           </h3>
 
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            View your active clients and
-            managed units.
+            View and manage your clients.
           </p>
         </Link>
 
