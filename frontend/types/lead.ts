@@ -50,6 +50,7 @@ export interface CreateLeadInput {
   mobile?: string;
   source?: string;
   notes?: string;
+  status?: LeadStatus;
   assignedToId?: string;
 }
 

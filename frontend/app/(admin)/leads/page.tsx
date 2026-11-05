@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
@@ -9,6 +10,13 @@ import DynamicTable, { Column } from "@/components/tables/DynamicTable";
 import Button from "@/components/ui/Button";
 import { leadService } from "@/services/leadService";
 import { LeadItem, LeadStats, LeadStatus } from "@/types/lead";
+
+// Extended type for follow-up date
+interface LeadTableItem extends LeadItem {
+  nextFollowUpAt?: string | null;
+  city?: string | null;
+  state?: string | null;
+}
 
 export default function LeadsViewPage() {
   const router = useRouter();
@@ -22,7 +30,7 @@ export default function LeadsViewPage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [convertingLeadId, setConvertingLeadId] = useState<string | null>(null);
 
-  // Status Filter Pill for secondary fast-filter
+  // Status Filter Pill
   const [quickStatusFilter, setQuickStatusFilter] = useState<string>("ALL");
 
   const showToast = (msg: string) => {
@@ -30,13 +38,14 @@ export default function LeadsViewPage() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  // Load leads and metrics from Lead Service
+  // Load leads and metrics
   const refreshData = async () => {
     try {
       const [leadsList, currentStats] = await Promise.all([
         leadService.getAllLeads(),
         leadService.getLeadStats(),
       ]);
+
       setLeads(leadsList);
       setStats(currentStats);
     } catch (err) {
@@ -48,23 +57,28 @@ export default function LeadsViewPage() {
 
   useEffect(() => {
     refreshData();
-    // Subscribe to any changes from create/edit/delete anywhere in app
+
     const unsubscribe = leadService.subscribe(() => {
       refreshData();
     });
+
     return () => unsubscribe();
   }, []);
 
-  // Quick Delete Handler
+  // Delete Lead
   const handleDeleteConfirm = async () => {
     if (!leadToDelete) return;
+
     try {
       await leadService.deleteLead(leadToDelete.id);
+
       showToast(`Lead "${leadToDelete.id}" deleted successfully.`);
       setLeadToDelete(null);
+
       if (selectedLead?.id === leadToDelete.id) {
         setSelectedLead(null);
       }
+
       refreshData();
     } catch (err) {
       console.error("Error deleting lead:", err);
@@ -93,23 +107,28 @@ export default function LeadsViewPage() {
 
     try {
       setConvertingLeadId(lead.id);
+
       await leadService.convertLeadToClient(lead.id, {});
+
       showToast(`Lead "${lead.id}" converted to client successfully.`);
       setSelectedLead(null);
+
       await refreshData();
     } catch (err) {
       console.error("Error converting lead to client:", err);
+
       const message =
         err instanceof Error
           ? err.message
           : "Failed to convert lead to client.";
+
       showToast(message);
     } finally {
       setConvertingLeadId(null);
     }
   };
 
-  // Status badge styling helper
+  // Status badge styling
   const getStatusBadge = (status: LeadStatus) => {
     switch (status) {
       case "WON":
@@ -117,6 +136,7 @@ export default function LeadsViewPage() {
           bg: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/40",
           dot: "bg-emerald-500",
         };
+
       case "CONTACTED":
       case "QUALIFIED":
       case "PROPOSAL_SENT":
@@ -125,11 +145,13 @@ export default function LeadsViewPage() {
           bg: "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400 border-blue-200 dark:border-blue-800/40",
           dot: "bg-blue-500",
         };
+
       case "LOST":
         return {
           bg: "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400 border-rose-200 dark:border-rose-800/40",
           dot: "bg-rose-500",
         };
+
       case "NEW":
       default:
         return {
@@ -139,18 +161,18 @@ export default function LeadsViewPage() {
     }
   };
 
-  // Filter options for DynamicTable dropdown
+  // Filter options
   const filterOptions = [
-    { label: "New", value: "NEW", field: "status" as keyof LeadItem },
-    { label: "Contacted", value: "CONTACTED", field: "status" as keyof LeadItem },
-    { label: "Qualified", value: "QUALIFIED", field: "status" as keyof LeadItem },
-    { label: "Proposal Sent", value: "PROPOSAL_SENT", field: "status" as keyof LeadItem },
-    { label: "Negotiation", value: "NEGOTIATION", field: "status" as keyof LeadItem },
-    { label: "Won", value: "WON", field: "status" as keyof LeadItem },
-    { label: "Lost", value: "LOST", field: "status" as keyof LeadItem },
+    { label: "New", value: "NEW", field: "status" as keyof LeadTableItem },
+    { label: "Contacted", value: "CONTACTED", field: "status" as keyof LeadTableItem },
+    { label: "Qualified", value: "QUALIFIED", field: "status" as keyof LeadTableItem },
+    { label: "Proposal Sent", value: "PROPOSAL_SENT", field: "status" as keyof LeadTableItem },
+    { label: "Negotiation", value: "NEGOTIATION", field: "status" as keyof LeadTableItem },
+    { label: "Won", value: "WON", field: "status" as keyof LeadTableItem },
+    { label: "Lost", value: "LOST", field: "status" as keyof LeadTableItem },
   ];
 
-  // Secondary Fast-filtered data (if quick status pills clicked)
+  // Quick-filtered data
   const displayData = useMemo(() => {
     if (quickStatusFilter === "ALL") {
       return leads;
@@ -167,8 +189,32 @@ export default function LeadsViewPage() {
     return leads.filter((lead) => lead.status === quickStatusFilter);
   }, [leads, quickStatusFilter]);
 
-  // Columns definition for DynamicTable
-  const columns: Column<LeadItem>[] = [
+  // Format follow-up date
+  const formatFollowUpDate = (value?: string | null) => {
+    if (!value) return null;
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+      return null;
+    }
+
+    return {
+      date: date.toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }),
+      time: date.toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      isOverdue: date.getTime() < Date.now(),
+    };
+  };
+
+  // Columns
+  const columns: Column<LeadTableItem>[] = [
     {
       key: "id",
       header: "Lead ID",
@@ -189,12 +235,14 @@ export default function LeadsViewPage() {
             }`}
             title={`Status: ${row.status}`}
           />
+
           <span className="font-mono text-xs font-bold text-brand-600 dark:text-brand-400 hover:underline">
             {row.id}
           </span>
         </div>
       ),
     },
+
     {
       key: "associationName",
       header: "Association",
@@ -204,12 +252,43 @@ export default function LeadsViewPage() {
           <p className="font-semibold text-gray-900 dark:text-white truncate">
             {row.associationName}
           </p>
+
           <div className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
             {row.source || "Source not specified"}
           </div>
         </div>
       ),
     },
+
+    {
+      key: "city",
+      header: "Address",
+      sortable: true,
+      render: (row) => {
+        const city = row.city?.trim();
+        const state = row.state?.trim();
+
+        if (!city && !state) {
+          return (
+            <span className="text-xs text-gray-400 dark:text-gray-500">
+              Not Available
+            </span>
+          );
+        }
+
+        return (
+          <div className="max-w-[160px]">
+            <p className="text-xs font-semibold text-gray-800 dark:text-gray-200 truncate">
+              {city || "—"}
+            </p>
+            <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+              {state || "—"}
+            </p>
+          </div>
+        );
+      },
+    },
+
     {
       key: "contactName",
       header: "Client Contact",
@@ -219,11 +298,13 @@ export default function LeadsViewPage() {
           <p className="font-medium text-gray-800 dark:text-gray-200 truncate">
             {row.contactName}
           </p>
+
           {row.mobile && (
             <p className="text-[11px] text-gray-400 truncate">
               {row.mobile}
             </p>
           )}
+
           {row.email && (
             <p className="text-[11px] text-gray-400 truncate">
               {row.email}
@@ -232,6 +313,7 @@ export default function LeadsViewPage() {
         </div>
       ),
     },
+
     {
       key: "assignedTo",
       header: "Assigned BDE",
@@ -258,12 +340,50 @@ export default function LeadsViewPage() {
         );
       },
     },
+
+    // NEW: NEXT FOLLOW-UP COLUMN
+    {
+      key: "nextFollowUpAt",
+      header: "Next Follow-up",
+      sortable: true,
+      render: (row) => {
+        const followUp = formatFollowUpDate(row.nextFollowUpAt);
+
+        if (!followUp) {
+          return (
+            <span className="text-xs text-gray-400 dark:text-gray-500">
+              Not Scheduled
+            </span>
+          );
+        }
+
+        return (
+          <div className="flex flex-col gap-1 min-w-[110px]">
+            <span className="text-xs font-semibold text-gray-800 dark:text-gray-200 whitespace-nowrap">
+              {followUp.date}
+            </span>
+
+            <span className="text-[11px] text-gray-500 dark:text-gray-400">
+              {followUp.time}
+            </span>
+
+            {followUp.isOverdue && (
+              <span className="w-fit rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-600 dark:bg-rose-500/10 dark:text-rose-400">
+                Overdue
+              </span>
+            )}
+          </div>
+        );
+      },
+    },
+
     {
       key: "status",
       header: "Status",
       sortable: true,
       render: (row) => {
         const badge = getStatusBadge(row.status);
+
         const labels: Record<LeadStatus, string> = {
           NEW: "New",
           CONTACTED: "Contacted",
@@ -284,26 +404,7 @@ export default function LeadsViewPage() {
         );
       },
     },
-    {
-      key: "createdAt",
-      header: "Created",
-      sortable: true,
-      render: (row) => {
-        const date = new Date(row.createdAt);
 
-        return (
-          <span className="whitespace-nowrap text-xs text-gray-600 dark:text-gray-400">
-            {Number.isNaN(date.getTime())
-              ? "—"
-              : date.toLocaleDateString("en-IN", {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                })}
-        </span>
-        );
-      },
-    },
     {
       key: "actions",
       header: "Actions",
@@ -318,28 +419,51 @@ export default function LeadsViewPage() {
             className="flex items-center justify-center gap-1.5"
             onClick={(e) => e.stopPropagation()}
           >
+            {/* View */}
             <button
               type="button"
               onClick={() => setSelectedLead(row)}
               title="View Details"
               className="flex h-7 w-7 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white transition"
             >
-              <svg className="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7.274-1.274 4.057-5.064 7-9.542 7z" />
+              <svg
+                className="w-4 h-4 fill-none stroke-current"
+                viewBox="0 0 24 24"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7.274-1.274 4.057-5.064 7-9.542 7z"
+                />
               </svg>
             </button>
 
+            {/* Edit */}
             <Link
               href={`/leads/${row.id}/edit`}
               title="Edit Lead"
               className="flex h-7 w-7 items-center justify-center rounded-lg text-brand-600 hover:bg-brand-50 hover:text-brand-700 dark:text-brand-400 dark:hover:bg-brand-500/10 transition"
             >
-              <svg className="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              <svg
+                className="w-4 h-4 fill-none stroke-current"
+                viewBox="0 0 24 24"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                />
               </svg>
             </Link>
 
+            {/* Convert */}
             {!alreadyConverted && !isLost && (
               <button
                 type="button"
@@ -351,33 +475,59 @@ export default function LeadsViewPage() {
                 {isConverting ? (
                   <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
                 ) : (
-                  <svg className="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" strokeWidth="2">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4" />
+                  <svg
+                    className="w-4 h-4 fill-none stroke-current"
+                    viewBox="0 0 24 24"
+                    strokeWidth="2"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M9 12l2 2 4-4"
+                    />
                     <circle cx="12" cy="12" r="9" />
                   </svg>
                 )}
               </button>
             )}
 
+            {/* Already Converted */}
             {alreadyConverted && (
               <span
                 title="Already Converted to Client"
                 className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"
               >
-                <svg className="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                <svg
+                  className="w-4 h-4 fill-none stroke-current"
+                  viewBox="0 0 24 24"
+                  strokeWidth="2"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M5 13l4 4L19 7"
+                  />
                 </svg>
               </span>
             )}
 
+            {/* Delete */}
             <button
               type="button"
               onClick={() => setLeadToDelete(row)}
               title="Delete Lead"
               className="flex h-7 w-7 items-center justify-center rounded-lg text-error-500 hover:bg-error-50 hover:text-error-600 dark:text-error-400 dark:hover:bg-error-500/10 transition"
             >
-              <svg className="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              <svg
+                className="w-4 h-4 fill-none stroke-current"
+                viewBox="0 0 24 24"
+                strokeWidth="2"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                />
               </svg>
             </button>
           </div>
@@ -410,8 +560,16 @@ export default function LeadsViewPage() {
                 variant="primary"
                 size="sm"
                 leftIcon={
-                  <svg className="w-4 h-4 fill-none stroke-current" viewBox="0 0 24 24" strokeWidth="2">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                  <svg
+                    className="w-4 h-4 fill-none stroke-current"
+                    viewBox="0 0 24 24"
+                    strokeWidth="2"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M12 4v16m8-8H4"
+                    />
                   </svg>
                 }
               >
@@ -509,7 +667,7 @@ export default function LeadsViewPage() {
         </div>
       </section>
 
-      {/* Quick Filter Pills Row */}
+      {/* Quick Filter Pills */}
       <div className="flex flex-wrap items-center gap-2 pt-2">
         <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 me-1">
           Quick Filters:
@@ -565,6 +723,7 @@ export default function LeadsViewPage() {
               }`}
             >
               <span>{pill.label}</span>
+
               <span
                 className={`rounded-full px-1.5 py-0.2 text-[10px] ${
                   isActive
@@ -579,9 +738,9 @@ export default function LeadsViewPage() {
         })}
       </div>
 
-      {/* Section 2: DynamicTable Component for Lead Data */}
+      {/* Section 2: CRM Leads & Inspection Pipeline Records */}
       <section className="space-y-4">
-        <DynamicTable<LeadItem>
+        <DynamicTable<LeadTableItem>
           title="CRM Leads & Inspection Pipeline Records"
           description="Real-time CRM lead search, sortable columns, and full lifecycle tracking"
           columns={columns}
@@ -597,7 +756,7 @@ export default function LeadsViewPage() {
         />
       </section>
 
-      {/* Modal 1: Lead Details Drawer / Modal */}
+      {/* Modal 1: Lead Details */}
       {selectedLead && (
         <div
           className="fixed inset-0 z-99999 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-fade-in"
@@ -659,6 +818,7 @@ export default function LeadsViewPage() {
 
                   {(() => {
                     const b = getStatusBadge(selectedLead.status);
+
                     const labels: Record<LeadStatus, string> = {
                       NEW: "New",
                       CONTACTED: "Contacted",
@@ -686,6 +846,7 @@ export default function LeadsViewPage() {
                   <span className="text-xs text-gray-500 dark:text-gray-400">
                     Source:
                   </span>
+
                   <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
                     {selectedLead.source || "Not specified"}
                   </span>
@@ -694,7 +855,7 @@ export default function LeadsViewPage() {
 
               {/* Grid Information */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Association / Contact Card */}
+                {/* Association / Contact */}
                 <div className="rounded-xl border border-gray-100 p-4 dark:border-gray-800 bg-white dark:bg-gray-800/30">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
                     Association & Contact
@@ -730,7 +891,7 @@ export default function LeadsViewPage() {
                   )}
                 </div>
 
-                {/* Assignment Card */}
+                {/* Assignment */}
                 <div className="rounded-xl border border-gray-100 p-4 dark:border-gray-800 bg-white dark:bg-gray-800/30">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
                     CRM Assignment
@@ -788,6 +949,22 @@ export default function LeadsViewPage() {
                     })}
                   </p>
                 </div>
+
+                {/* Next Follow-up in Details */}
+                <div>
+                  <span className="text-gray-400">Next Follow-up:</span>
+                  <p className="font-semibold text-gray-800 dark:text-white mt-0.5">
+                    {formatFollowUpDate(
+                      (selectedLead as LeadTableItem).nextFollowUpAt
+                    )?.date || "Not Scheduled"}
+                  </p>
+
+                  <p className="text-gray-500 dark:text-gray-400 mt-0.5">
+                    {formatFollowUpDate(
+                      (selectedLead as LeadTableItem).nextFollowUpAt
+                    )?.time || ""}
+                  </p>
+                </div>
               </div>
 
               {/* Notes */}
@@ -803,7 +980,7 @@ export default function LeadsViewPage() {
                 </div>
               )}
 
-              {/* Fast Status Transition Buttons */}
+              {/* Fast Status Transition */}
               <div className="pt-2">
                 <span className="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2">
                   Update Lifecycle Status:
@@ -837,13 +1014,16 @@ export default function LeadsViewPage() {
                       switch (status) {
                         case "WON":
                           return "bg-emerald-600 text-white font-bold shadow-theme-xs";
+
                         case "LOST":
                           return "bg-rose-600 text-white font-bold shadow-theme-xs";
+
                         case "CONTACTED":
                         case "QUALIFIED":
                         case "PROPOSAL_SENT":
                         case "NEGOTIATION":
                           return "bg-blue-600 text-white font-bold shadow-theme-xs";
+
                         case "NEW":
                         default:
                           return "bg-gray-600 text-white font-bold shadow-theme-xs";
@@ -869,12 +1049,14 @@ export default function LeadsViewPage() {
                             showToast(
                               `Status updated to "${labels[st]}"`
                             );
+
                             await refreshData();
                           } catch (err) {
                             console.error(
                               "Error updating lead status:",
                               err
                             );
+
                             showToast("Failed to update lead status.");
                           }
                         }}
@@ -890,7 +1072,9 @@ export default function LeadsViewPage() {
                   })}
                 </div>
               </div>
-            </div>            {/* Modal Footer Actions */}
+            </div>
+
+            {/* Modal Footer */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-gray-100 dark:border-gray-800">
               <button
                 type="button"
@@ -908,13 +1092,22 @@ export default function LeadsViewPage() {
                 >
                   Close
                 </Button>
+
                 <Link href={`/leads/${selectedLead.id}/edit`}>
                   <Button
                     variant="primary"
                     size="sm"
                     leftIcon={
-                      <svg className="w-3.5 h-3.5 fill-none stroke-current" viewBox="0 0 24 24" strokeWidth="2">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                      <svg
+                        className="w-3.5 h-3.5 fill-none stroke-current"
+                        viewBox="0 0 24 24"
+                        strokeWidth="2"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
+                        />
                       </svg>
                     }
                   >
@@ -927,7 +1120,7 @@ export default function LeadsViewPage() {
         </div>
       )}
 
-      {/* Modal 2: Delete Confirmation Dialog */}
+      {/* Modal 2: Delete Confirmation */}
       {leadToDelete && (
         <div
           className="fixed inset-0 z-99999 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-fade-in"
@@ -938,14 +1131,25 @@ export default function LeadsViewPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-error-50 text-error-600 dark:bg-error-500/15 dark:text-error-400 mb-4">
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              <svg
+                className="w-6 h-6"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                />
               </svg>
             </div>
 
             <h3 className="text-lg font-bold text-gray-900 dark:text-white">
               Delete Lead Record?
             </h3>
+
             <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
               Are you sure you want to permanently delete{" "}
               <span className="font-semibold text-gray-800 dark:text-white">
@@ -962,6 +1166,7 @@ export default function LeadsViewPage() {
               >
                 Cancel
               </Button>
+
               <Button
                 variant="danger"
                 size="sm"

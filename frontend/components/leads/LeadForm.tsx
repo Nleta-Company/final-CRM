@@ -2328,6 +2328,9 @@ export default function LeadForm({
               notes.trim() ||
               undefined,
 
+            // Preserve the status selected in the Lead Form.
+            status,
+
             customerType:
               customerType.trim() ||
               undefined,
@@ -2360,6 +2363,7 @@ export default function LeadForm({
               undefined,
 
           } as CreateLeadInput & {
+            status?: LeadStatus;
             customerType?: string;
             address?: string;
             city?: string;

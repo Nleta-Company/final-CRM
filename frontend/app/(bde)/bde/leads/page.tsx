@@ -9,6 +9,12 @@ import type {
     LeadStatus,
 } from "@/types/lead";
 
+type BdeLeadItem = LeadItem & {
+    city?: string | null;
+    state?: string | null;
+    nextFollowUpAt?: string | Date | null;
+};
+
 const STATUS_OPTIONS: Array<{
     value: "ALL" | LeadStatus;
     label: string;
@@ -58,22 +64,59 @@ function getStatusClass(status: LeadStatus) {
     }
 }
 
-function formatDate(value: string) {
+function formatFollowUpDate(value?: string | Date | null) {
     if (!value) return "-";
 
-    try {
-        return new Intl.DateTimeFormat("en-IN", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-        }).format(new Date(value));
-    } catch {
-        return "-";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "-";
+
+    return new Intl.DateTimeFormat("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    }).format(date);
+}
+
+function getFollowUpStatus(value?: string | Date | null) {
+    if (!value) return "Not Scheduled";
+
+    const followUpDate = new Date(value);
+    if (Number.isNaN(followUpDate.getTime())) return "Not Scheduled";
+
+    const today = new Date();
+    const todayStart = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        today.getDate()
+    ).getTime();
+    const followUpDay = new Date(
+        followUpDate.getFullYear(),
+        followUpDate.getMonth(),
+        followUpDate.getDate()
+    ).getTime();
+
+    if (followUpDay < todayStart) return "Overdue";
+    if (followUpDay === todayStart) return "Due";
+    return "Upcoming";
+}
+
+function getFollowUpClass(status: string) {
+    switch (status) {
+        case "Overdue":
+            return "bg-red-50 text-red-700";
+        case "Due":
+            return "bg-yellow-50 text-yellow-700";
+        case "Upcoming":
+            return "bg-green-50 text-green-700";
+        default:
+            return "bg-gray-100 text-gray-600";
     }
 }
 
 export default function BdeLeadsPage() {
-    const [leads, setLeads] = useState<LeadItem[]>([]);
+    const [leads, setLeads] = useState<BdeLeadItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState("");
@@ -147,19 +190,7 @@ export default function BdeLeadsPage() {
             {/* Header */}
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div>
-                    <Breadcrumb
-                        pageTitle="My Leads"
-                        items={[
-                            {
-                                label: "Dashboard",
-                                href: "/bde/dashboard",
-                            },
-                            {
-                                label: "My Leads",
-                            },
-                        ]}
-                    />
-
+                    
                     <h1 className="mt-3 text-2xl font-bold text-gray-900">
                         My Leads
                     </h1>
@@ -347,11 +378,15 @@ export default function BdeLeadsPage() {
                                     </th>
 
                                     <th className="whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Status
+                                        Address
                                     </th>
 
                                     <th className="whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Created
+                                        Next Follow-up
+                                    </th>
+
+                                    <th className="whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                        Status
                                     </th>
 
                                     <th className="whitespace-nowrap px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -399,6 +434,32 @@ export default function BdeLeadsPage() {
                                         </td>
 
                                         <td className="px-5 py-4">
+                                            <div className="min-w-[140px]">
+                                                <p className="text-sm text-gray-900">
+                                                    {lead.city?.trim() || "Not Available"}
+                                                </p>
+                                                <p className="mt-1 text-xs text-gray-500">
+                                                    {lead.state?.trim() || ""}
+                                                </p>
+                                            </div>
+                                        </td>
+
+                                        <td className="px-5 py-4">
+                                            <div className="min-w-[170px]">
+                                                <p className="whitespace-nowrap text-sm text-gray-700">
+                                                    {formatFollowUpDate(lead.nextFollowUpAt)}
+                                                </p>
+                                                <span
+                                                    className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${getFollowUpClass(
+                                                        getFollowUpStatus(lead.nextFollowUpAt)
+                                                    )}`}
+                                                >
+                                                    {getFollowUpStatus(lead.nextFollowUpAt)}
+                                                </span>
+                                            </div>
+                                        </td>
+
+                                        <td className="px-5 py-4">
                                             <span
                                                 className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusClass(
                                                     lead.status
@@ -406,10 +467,6 @@ export default function BdeLeadsPage() {
                                             >
                                                 {getStatusLabel(lead.status)}
                                             </span>
-                                        </td>
-
-                                        <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-600">
-                                            {formatDate(lead.createdAt)}
                                         </td>
 
                                         <td className="px-5 py-4 text-right">

@@ -7,22 +7,7 @@ import BdeClientForm from "@/components/clients/BdeClientForm";
 export default function CreateBdeClientPage() {
   return (
     <div className="space-y-6">
-      <Breadcrumb
-        pageTitle="Create Client"
-        items={[
-          {
-            label: "Dashboard",
-            href: "/bde/dashboard",
-          },
-          {
-            label: "My Clients",
-            href: "/bde/clients",
-          },
-          {
-            label: "Create Client",
-          },
-        ]}
-      />
+     
 
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">

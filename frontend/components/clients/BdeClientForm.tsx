@@ -1606,12 +1606,8 @@ export default function BdeClientForm({
       return "Please enter a valid email address.";
     }
 
-    if (
-      assets.length === 0
-    ) {
-      return "Please add at least one asset.";
-    }
-
+    // Assets, services and pricing are optional.
+    // Validate their details only when the user has added assets.
     for (
       const asset of assets
     ) {
@@ -2349,7 +2345,7 @@ export default function BdeClientForm({
             </h2>
 
             <p className="mt-1 text-sm text-gray-500">
-              Edit assets, services, quantity and pricing.
+              Optional: Add assets, services, quantity and pricing if available.
             </p>
           </div>
 
@@ -2378,7 +2374,7 @@ export default function BdeClientForm({
           0 ? (
           <div className="rounded-lg border border-dashed border-gray-300 p-8 text-center">
             <p className="text-sm text-gray-500">
-              No assets added yet.
+              No assets added yet. You can create the client without adding assets or services.
             </p>
 
             <button

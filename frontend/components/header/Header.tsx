@@ -35,26 +35,7 @@ export default function Header({
       <div className="flex w-full items-center justify-between gap-4">
         {/* Left Section */}
         <div className="flex flex-1 items-center gap-3 sm:gap-4">
-          <button
-            type="button"
-            onClick={handleToggle}
-            aria-label="Toggle sidebar"
-            title="Toggle sidebar"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:border-gray-800 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white"
-          >
-            <svg
-              className="h-5 w-5 fill-current"
-              viewBox="0 0 20 20"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                fillRule="evenodd"
-                clipRule="evenodd"
-                d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z"
-              />
-            </svg>
-          </button>
+          
 
           {/* Mobile Logo */}
           <Link
@@ -73,11 +54,6 @@ export default function Header({
               NLETA
             </span>
           </Link>
-
-          {/* Search */}
-          <div className="hidden max-w-md flex-1 sm:block">
-            <SearchBar onSearch={onSearch} />
-          </div>
         </div>
 
         {/* Right Section */}

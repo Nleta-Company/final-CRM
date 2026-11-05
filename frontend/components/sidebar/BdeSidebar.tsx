@@ -187,7 +187,7 @@ export default function BdeSidebar({
 
         <div
           className={`
-            flex h-16 shrink-0 items-center border-b
+            flex h-17 shrink-0 items-center border-b
             border-gray-100 dark:border-gray-800/60
 
             ${

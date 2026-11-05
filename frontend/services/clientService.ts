@@ -283,8 +283,8 @@ export interface CompleteClientSelectionInput {
 
 export interface CreateCompleteClientInput
   extends CreateClientInput {
-  selections:
-    CompleteClientSelectionInput[];
+  // Assets / services / pricing are optional during client creation.
+  selections?: CompleteClientSelectionInput[];
 }
 
 // ============================================================
@@ -517,17 +517,11 @@ export const clientService = {
   async createCompleteClient(
     input: CreateCompleteClientInput
   ): Promise<ClientItem> {
-    if (
-      !input.selections ||
-      input.selections.length === 0
-    ) {
-      throw new Error(
-        "At least one service selection is required."
-      );
-    }
+    // Allow creating a client without assets / service selections.
+    const selections = input.selections ?? [];
 
     const normalizedSelections =
-      input.selections.map(
+      selections.map(
         (selection) => ({
           serviceId:
             selection.serviceId?.trim(),
