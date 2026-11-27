@@ -134,10 +134,10 @@ export default function BdeLeadsPage() {
 
             setError("");
 
-            // Fetch all statuses so Won and Lost blocks remain visible
-            // regardless of the selected status filter.
+            // Load the complete lead list once. Search and status filtering
+            // are applied locally so every field and all three blocks work.
             const data = await leadService.getAllLeads({
-                search,
+                search: "",
                 status: "ALL",
             });
 
@@ -145,16 +145,13 @@ export default function BdeLeadsPage() {
         } catch (err: any) {
             console.error("Failed to load BDE leads:", err);
 
-            setError(
-                err?.message || "Unable to load your leads."
-            );
-
+            setError(err?.message || "Unable to load your leads.");
             setLeads([]);
         } finally {
             setLoading(false);
             setRefreshing(false);
         }
-    }, [search, status]);
+    }, []);
 
     useEffect(() => {
         loadLeads();
@@ -168,24 +165,51 @@ export default function BdeLeadsPage() {
         return unsubscribe;
     }, [loadLeads]);
 
+    const filteredLeads = useMemo(() => {
+        const normalizedSearch = search.trim().toLocaleLowerCase();
+
+        return leads.filter((lead) => {
+            const matchesStatus = status === "ALL" || lead.status === status;
+
+            if (!matchesStatus) return false;
+            if (!normalizedSearch) return true;
+
+            const searchableValues = [
+                lead.associationName,
+                lead.contactName,
+                lead.email,
+                lead.mobile,
+                lead.source,
+                lead.city,
+                lead.state,
+                getStatusLabel(lead.status),
+                lead.status,
+            ];
+
+            return searchableValues.some((value) =>
+                String(value ?? "").toLocaleLowerCase().includes(normalizedSearch)
+            );
+        });
+    }, [leads, search, status]);
+
     const stats = useMemo(() => {
         return {
-            total: leads.length,
-            new: leads.filter((lead) => lead.status === "NEW").length,
-            contacted: leads.filter(
+            total: filteredLeads.length,
+            new: filteredLeads.filter((lead) => lead.status === "NEW").length,
+            contacted: filteredLeads.filter(
                 (lead) => lead.status === "CONTACTED"
             ).length,
-            qualified: leads.filter(
+            qualified: filteredLeads.filter(
                 (lead) => lead.status === "QUALIFIED"
             ).length,
-            won: leads.filter(
+            won: filteredLeads.filter(
                 (lead) => lead.status === "WON"
             ).length,
-            lost: leads.filter(
+            lost: filteredLeads.filter(
                 (lead) => lead.status === "LOST"
             ).length,
         };
-    }, [leads]);
+    }, [filteredLeads]);
 
     return (
         <div className="space-y-6">
@@ -312,7 +336,7 @@ export default function BdeLeadsPage() {
                 <LeadSection
                     title="My Leads"
                     description="All active leads assigned to you, excluding Won and Lost."
-                    leads={leads.filter((lead) => lead.status !== "WON" && lead.status !== "LOST")}
+                    leads={filteredLeads.filter((lead) => lead.status !== "WON" && lead.status !== "LOST")}
                     loading={loading}
                     emptyMessage={search || status !== "ALL"
                         ? "No active leads match your current filters."
@@ -323,17 +347,17 @@ export default function BdeLeadsPage() {
                 <LeadSection
                     title="Won Leads"
                     description="Leads successfully converted into customers."
-                    leads={leads.filter((lead) => lead.status === "WON")}
+                    leads={filteredLeads.filter((lead) => lead.status === "WON")}
                     loading={loading}
-                    emptyMessage="No won leads yet."
+                    emptyMessage={search || status !== "ALL" ? "No won leads match your current filters." : "No won leads yet."}
                 />
 
                 <LeadSection
                     title="Lost Leads"
                     description="Leads marked as lost."
-                    leads={leads.filter((lead) => lead.status === "LOST")}
+                    leads={filteredLeads.filter((lead) => lead.status === "LOST")}
                     loading={loading}
-                    emptyMessage="No lost leads yet."
+                    emptyMessage={search || status !== "ALL" ? "No lost leads match your current filters." : "No lost leads yet."}
                 />
             </div>
         </div>
@@ -375,6 +399,15 @@ function LeadSection({
     emptyMessage: string;
     showCreateButton?: boolean;
 }) {
+    const [showAll, setShowAll] = useState(false);
+    const visibleLeads = showAll ? leads : leads.slice(0, 5);
+    const hasMore = leads.length > 5;
+
+    // Reset expanded view when the section's results change due to search/filter.
+    useEffect(() => {
+        setShowAll(false);
+    }, [leads]);
+
     return (
         <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
             <div className="border-b border-gray-200 px-5 py-4">
@@ -445,7 +478,7 @@ function LeadSection({
                         </thead>
 
                         <tbody className="divide-y divide-gray-200 bg-white">
-                            {leads.map((lead) => {
+                            {visibleLeads.map((lead) => {
                                 const followUpStatus = getFollowUpStatus(
                                     lead.nextFollowUpAt
                                 );
@@ -519,6 +552,20 @@ function LeadSection({
                             })}
                         </tbody>
                     </table>
+
+                    {hasMore && (
+                        <div className="flex justify-center border-t border-gray-200 px-5 py-4">
+                            <button
+                                type="button"
+                                onClick={() => setShowAll((current) => !current)}
+                                className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50"
+                            >
+                                {showAll
+                                    ? "Show Less"
+                                    : `More (${leads.length - 5} more)`}
+                            </button>
+                        </div>
+                    )}
                 </div>
             )}
         </div>
