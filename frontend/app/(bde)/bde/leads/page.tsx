@@ -134,9 +134,11 @@ export default function BdeLeadsPage() {
 
             setError("");
 
+            // Fetch all statuses so Won and Lost blocks remain visible
+            // regardless of the selected status filter.
             const data = await leadService.getAllLeads({
                 search,
-                status,
+                status: "ALL",
             });
 
             setLeads(data);
@@ -305,184 +307,34 @@ export default function BdeLeadsPage() {
                 </div>
             )}
 
-            {/* Leads Table */}
-            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-                <div className="border-b border-gray-200 px-5 py-4">
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <h2 className="text-lg font-semibold text-gray-900">
-                                Lead List
-                            </h2>
+            {/* Lead Blocks: My Leads, Won Leads and Lost Leads */}
+            <div className="grid grid-cols-1 gap-6">
+                <LeadSection
+                    title="My Leads"
+                    description="All active leads assigned to you, excluding Won and Lost."
+                    leads={leads.filter((lead) => lead.status !== "WON" && lead.status !== "LOST")}
+                    loading={loading}
+                    emptyMessage={search || status !== "ALL"
+                        ? "No active leads match your current filters."
+                        : "You don't have any active leads yet."}
+                    showCreateButton={!search && status === "ALL"}
+                />
 
-                            <p className="mt-1 text-sm text-gray-500">
-                                Showing leads assigned to you.
-                            </p>
-                        </div>
+                <LeadSection
+                    title="Won Leads"
+                    description="Leads successfully converted into customers."
+                    leads={leads.filter((lead) => lead.status === "WON")}
+                    loading={loading}
+                    emptyMessage="No won leads yet."
+                />
 
-                        <span className="rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700">
-                            {leads.length} Leads
-                        </span>
-                    </div>
-                </div>
-
-                {loading ? (
-                    <div className="flex min-h-[300px] items-center justify-center">
-                        <div className="text-sm text-gray-500">
-                            Loading your leads...
-                        </div>
-                    </div>
-                ) : leads.length === 0 ? (
-                    <div className="flex min-h-[300px] flex-col items-center justify-center px-6 text-center">
-                        <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-gray-100 text-2xl">
-                            📋
-                        </div>
-
-                        <h3 className="text-base font-semibold text-gray-900">
-                            No leads found
-                        </h3>
-
-                        <p className="mt-1 max-w-md text-sm text-gray-500">
-                            {search || status !== "ALL"
-                                ? "No leads match your current filters."
-                                : "You haven't created any leads yet."}
-                        </p>
-
-                        {!search && status === "ALL" && (
-                            <Link
-                                href="/bde/leads/create"
-                                className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
-                            >
-                                Create Your First Lead
-                            </Link>
-                        )}
-                    </div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-200">
-                            <thead className="bg-gray-50">
-                                <tr>
-                                    <th className="whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Association
-                                    </th>
-
-                                    <th className="whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Contact
-                                    </th>
-
-                                    <th className="whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Mobile
-                                    </th>
-
-                                    <th className="whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Source
-                                    </th>
-
-                                    <th className="whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Address
-                                    </th>
-
-                                    <th className="whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Next Follow-up
-                                    </th>
-
-                                    <th className="whitespace-nowrap px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Status
-                                    </th>
-
-                                    <th className="whitespace-nowrap px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                        Action
-                                    </th>
-                                </tr>
-                            </thead>
-
-                            <tbody className="divide-y divide-gray-200 bg-white">
-                                {leads.map((lead) => (
-                                    <tr
-                                        key={lead.id}
-                                        className="hover:bg-gray-50"
-                                    >
-                                        <td className="px-5 py-4">
-                                            <div className="max-w-[220px]">
-                                                <p className="truncate text-sm font-semibold text-gray-900">
-                                                    {lead.associationName}
-                                                </p>
-
-                                                {lead.email && (
-                                                    <p className="mt-1 truncate text-xs text-gray-500">
-                                                        {lead.email}
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </td>
-
-                                        <td className="px-5 py-4">
-                                            <p className="text-sm text-gray-900">
-                                                {lead.contactName}
-                                            </p>
-                                        </td>
-
-                                        <td className="px-5 py-4">
-                                            <p className="text-sm text-gray-700">
-                                                {lead.mobile || "-"}
-                                            </p>
-                                        </td>
-
-                                        <td className="px-5 py-4">
-                                            <p className="text-sm text-gray-700">
-                                                {lead.source || "-"}
-                                            </p>
-                                        </td>
-
-                                        <td className="px-5 py-4">
-                                            <div className="min-w-[140px]">
-                                                <p className="text-sm text-gray-900">
-                                                    {lead.city?.trim() || "Not Available"}
-                                                </p>
-                                                <p className="mt-1 text-xs text-gray-500">
-                                                    {lead.state?.trim() || ""}
-                                                </p>
-                                            </div>
-                                        </td>
-
-                                        <td className="px-5 py-4">
-                                            <div className="min-w-[170px]">
-                                                <p className="whitespace-nowrap text-sm text-gray-700">
-                                                    {formatFollowUpDate(lead.nextFollowUpAt)}
-                                                </p>
-                                                <span
-                                                    className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${getFollowUpClass(
-                                                        getFollowUpStatus(lead.nextFollowUpAt)
-                                                    )}`}
-                                                >
-                                                    {getFollowUpStatus(lead.nextFollowUpAt)}
-                                                </span>
-                                            </div>
-                                        </td>
-
-                                        <td className="px-5 py-4">
-                                            <span
-                                                className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusClass(
-                                                    lead.status
-                                                )}`}
-                                            >
-                                                {getStatusLabel(lead.status)}
-                                            </span>
-                                        </td>
-
-                                        <td className="px-5 py-4 text-right">
-                                            <Link
-                                                href={`/bde/leads/${lead.id}`}
-                                                className="text-sm font-semibold text-blue-600 hover:text-blue-800"
-                                            >
-                                                View
-                                            </Link>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
+                <LeadSection
+                    title="Lost Leads"
+                    description="Leads marked as lost."
+                    leads={leads.filter((lead) => lead.status === "LOST")}
+                    loading={loading}
+                    emptyMessage="No lost leads yet."
+                />
             </div>
         </div>
     );
@@ -504,6 +356,171 @@ function StatCard({
             <p className="mt-2 text-2xl font-bold text-gray-900">
                 {value}
             </p>
+        </div>
+    );
+}
+
+function LeadSection({
+    title,
+    description,
+    leads,
+    loading,
+    emptyMessage,
+    showCreateButton = false,
+}: {
+    title: string;
+    description: string;
+    leads: BdeLeadItem[];
+    loading: boolean;
+    emptyMessage: string;
+    showCreateButton?: boolean;
+}) {
+    return (
+        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+            <div className="border-b border-gray-200 px-5 py-4">
+                <div className="flex items-center justify-between gap-3">
+                    <div>
+                        <h2 className="text-lg font-semibold text-gray-900">
+                            {title}
+                        </h2>
+                        <p className="mt-1 text-sm text-gray-500">
+                            {description}
+                        </p>
+                    </div>
+                    <span className="whitespace-nowrap rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700">
+                        {leads.length} Leads
+                    </span>
+                </div>
+            </div>
+
+            {loading ? (
+                <div className="flex min-h-[180px] items-center justify-center">
+                    <p className="text-sm text-gray-500">Loading leads...</p>
+                </div>
+            ) : leads.length === 0 ? (
+                <div className="flex min-h-[180px] flex-col items-center justify-center px-6 text-center">
+                    <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-xl">
+                        📋
+                    </div>
+                    <h3 className="text-base font-semibold text-gray-900">
+                        No leads found
+                    </h3>
+                    <p className="mt-1 text-sm text-gray-500">
+                        {emptyMessage}
+                    </p>
+                    {showCreateButton && (
+                        <Link
+                            href="/bde/leads/create"
+                            className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                        >
+                            Create Your First Lead
+                        </Link>
+                    )}
+                </div>
+            ) : (
+                <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200">
+                        <thead className="bg-gray-50">
+                            <tr>
+                                {[
+                                    "Association",
+                                    "Contact",
+                                    "Mobile",
+                                    "Source",
+                                    "Address",
+                                    "Next Follow-up",
+                                    "Status",
+                                    "Action",
+                                ].map((heading) => (
+                                    <th
+                                        key={heading}
+                                        className={`whitespace-nowrap px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 ${
+                                            heading === "Action" ? "text-right" : "text-left"
+                                        }`}
+                                    >
+                                        {heading}
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+
+                        <tbody className="divide-y divide-gray-200 bg-white">
+                            {leads.map((lead) => {
+                                const followUpStatus = getFollowUpStatus(
+                                    lead.nextFollowUpAt
+                                );
+
+                                return (
+                                    <tr key={lead.id} className="hover:bg-gray-50">
+                                        <td className="px-5 py-4">
+                                            <div className="max-w-[220px]">
+                                                <p className="truncate text-sm font-semibold text-gray-900">
+                                                    {lead.associationName}
+                                                </p>
+                                                {lead.email && (
+                                                    <p className="mt-1 truncate text-xs text-gray-500">
+                                                        {lead.email}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </td>
+                                        <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-900">
+                                            {lead.contactName}
+                                        </td>
+                                        <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-700">
+                                            {lead.mobile || "-"}
+                                        </td>
+                                        <td className="whitespace-nowrap px-5 py-4 text-sm text-gray-700">
+                                            {lead.source || "-"}
+                                        </td>
+                                        <td className="px-5 py-4">
+                                            <div className="min-w-[140px]">
+                                                <p className="text-sm text-gray-900">
+                                                    {lead.city?.trim() || "Not Available"}
+                                                </p>
+                                                <p className="mt-1 text-xs text-gray-500">
+                                                    {lead.state?.trim() || ""}
+                                                </p>
+                                            </div>
+                                        </td>
+                                        <td className="px-5 py-4">
+                                            <div className="min-w-[170px]">
+                                                <p className="whitespace-nowrap text-sm text-gray-700">
+                                                    {formatFollowUpDate(lead.nextFollowUpAt)}
+                                                </p>
+                                                <span
+                                                    className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${getFollowUpClass(
+                                                        followUpStatus
+                                                    )}`}
+                                                >
+                                                    {followUpStatus}
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td className="whitespace-nowrap px-5 py-4">
+                                            <span
+                                                className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusClass(
+                                                    lead.status
+                                                )}`}
+                                            >
+                                                {getStatusLabel(lead.status)}
+                                            </span>
+                                        </td>
+                                        <td className="whitespace-nowrap px-5 py-4 text-right">
+                                            <Link
+                                                href={`/bde/leads/${lead.id}`}
+                                                className="text-sm font-semibold text-blue-600 hover:text-blue-800"
+                                            >
+                                                View
+                                            </Link>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+            )}
         </div>
     );
 }
