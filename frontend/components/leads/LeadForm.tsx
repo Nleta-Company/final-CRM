@@ -2411,10 +2411,11 @@ export default function LeadForm({
         router.push(
           userIsBde
             ? "/bde/leads"
-            : "/leads"
+            : "/leads",
+          {
+            scroll: false,
+          }
         );
-
-        router.refresh();
       }, 1000);
     } catch (error: unknown) {
       console.error(
